@@ -1,0 +1,29 @@
+/* Track drawing, shared by the overlay and the console's thumbnails.
+   --u is how many drawing units make one pixel, so line weights stay constant
+   whatever coordinate system a track file happens to use. */
+.trackmap { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.trackmap * { vector-effect: none; }
+.trackmap [data-layer] * { fill: none; stroke: none; stroke-linejoin: round; stroke-linecap: round; }
+
+.trackmap [data-layer="track"] { filter: drop-shadow(0 0 calc(var(--u) * 1.3px) var(--text-80)) drop-shadow(0 0 calc(var(--u) * 6px) var(--accent-40)); }
+.trackmap [data-layer="track"] .line, .trackmap [data-layer="track"] :is(polygon, polyline, line, rect, circle, ellipse) { stroke: var(--text); stroke-width: calc(var(--u) * var(--line, 2) * 1px); }
+.trackmap [data-layer="track"] .whole { fill-rule: evenodd; }
+.trackmap.solid [data-layer="track"] .whole[data-closed] { fill: var(--text); }
+.trackmap.solid [data-layer="track"] .line { stroke-width: calc(var(--u) * 1.5px); }
+.trackmap.solid [data-layer="track"] .line.open { stroke-width: calc(var(--u) * 7px); }
+
+.trackmap [data-layer="inactive"] :is(path, polygon, polyline, line) { stroke: var(--text-25); stroke-width: calc(var(--u) * 1px); }
+
+.trackmap [data-layer="pit"] { filter: drop-shadow(0 0 calc(var(--u) * 2px) var(--accent)); }
+.trackmap [data-layer="pit"] :is([data-closed], polygon, rect, circle, ellipse) { fill: var(--accent); stroke: var(--accent); stroke-width: calc(var(--u) * 0.6px); }
+.trackmap [data-layer="pit"] :is(path:not([data-closed]), polyline, line) { stroke: var(--accent); stroke-width: calc(var(--u) * 2.5px); stroke-dasharray: calc(var(--u) * 7px) calc(var(--u) * 5px); }
+
+.trackmap [data-layer="sf"] { filter: drop-shadow(0 0 calc(var(--u) * 3.300px) var(--accent)); }
+.trackmap [data-layer="sf"] :is([data-closed], polygon, rect, circle, ellipse) { fill: var(--accent); }
+.trackmap [data-layer="sf"] :is(path:not([data-closed]), polyline, line) { stroke: var(--accent); stroke-width: calc(var(--u) * 5px); }
+
+.trackmap [data-layer="turns"] :is(path, polygon, rect, circle, ellipse, text, tspan) { fill: var(--text); }
+.trackmap [data-layer="turns"] text { font-family: "Barlow Condensed", sans-serif; font-weight: 700; }
+
+.trackmap .comet { fill: none; stroke: var(--accent); stroke-width: calc(var(--u) * 5px); stroke-linecap: round; }
+.trackmap.laps { will-change: transform; }

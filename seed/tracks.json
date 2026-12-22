@@ -1,0 +1,13 @@
+[
+  {
+    "name": "Homestead Miami Speedway",
+    "location": "Homestead, Florida",
+    "category": "oval",
+    "opened": "1995",
+    "lengthMi": 1.5,
+    "banking": "18-20° / 4°",
+    "turns": 4,
+    "direction": "ccw",
+    "svg": "homestead-miami-speedway.svg"
+  }
+]

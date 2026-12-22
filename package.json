@@ -1,0 +1,20 @@
+{
+  "name": "maconi-graphics",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live broadcast graphics for sim racing: one console, one OBS browser source, one shared library.",
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "dev": "node --disable-warning=ExperimentalWarning --watch server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/*.test.js",
+    "reset-password": "node --disable-warning=ExperimentalWarning server/reset-password.js"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "htm": "^3.1.1",
+    "ws": "^8.23.4"
+  }
+}

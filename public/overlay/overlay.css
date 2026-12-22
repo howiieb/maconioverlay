@@ -1,0 +1,80 @@
+/* Tints are worked out in stage.js: OBS 30 and older can't run color-mix(). */
+:root { --accent: #ffde01; --on-accent: #050505; --panel: #050505; --text: #fff; --skew: 15deg; --font: "Barlow Condensed", sans-serif; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+#stage { position: absolute; top: 0; left: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; font-family: var(--font); color: var(--text); }
+
+.gfx { position: absolute; inset: 0; transform-origin: 50% 50%; }
+.message { position: absolute; inset: 0; display: grid; place-items: center; font-size: 40px; font-weight: 700; color: #fff; background: #111; text-align: center; padding: 0 300px; }
+
+/* ---- leaning panel shared by most graphics ---- */
+.board { position: absolute; background: var(--panel-95); transform: skewX(calc(var(--skew) * -1)); box-shadow: 15px 15px 0 rgba(0, 0, 0, 0.3); }
+.board > .bar { position: absolute; top: 0; bottom: 0; left: 0; width: 10px; background: var(--accent); }
+.board > .content { transform: skewX(var(--skew)); display: flex; flex-direction: column; }
+.board.right { box-shadow: -15px 15px 0 rgba(0, 0, 0, 0.3); }
+.board.right > .bar { left: auto; right: 0; }
+
+.label { color: var(--accent); font-weight: 700; text-transform: uppercase; }
+.big { font-weight: 700; font-style: italic; text-transform: uppercase; }
+
+/* ---- commentators ---- */
+.talent .board { left: 80px; bottom: 80px; min-width: 800px; }
+.talent .content { padding: 20px 50px 20px 60px; }
+.talent .row { display: flex; gap: 60px; align-items: flex-start; }
+.talent .label { font-size: 14px; letter-spacing: 2px; line-height: 17px; }
+.talent .name { font-size: 48px; line-height: 0.9; white-space: nowrap; }
+.talent .social { font-family: "Barlow Condensed", sans-serif; font-weight: 400; color: var(--text-80); font-size: 18px; height: 20px; }
+.talent .producer { display: flex; align-items: center; gap: 15px; border-top: 2px solid var(--text-20); margin-top: 10px; padding-top: 10px; }
+.talent .producer .label { color: var(--text-45); letter-spacing: 1px; }
+.talent .producer .who { font-size: 18px; font-weight: 700; text-transform: uppercase; color: var(--text-87); }
+
+/* ---- race info ---- */
+.raceinfo .board { right: 80px; bottom: 200px; min-width: 450px; max-width: 760px; }
+.raceinfo .content { padding: 25px 70px 25px 40px; }
+.raceinfo .title { font-size: 24px; letter-spacing: 2px; border-bottom: 2px solid var(--text-20); margin: 0 0 15px 25px; padding-bottom: 5px; }
+.raceinfo .item { font-size: 30px; line-height: 1.1; display: flex; align-items: baseline; margin-top: 12px; }
+.raceinfo .item:first-of-type { margin-top: 0; }
+.raceinfo .item i { flex: none; width: 10px; height: 10px; margin-right: 15px; background: var(--accent); transform: rotate(45deg); position: relative; top: -4px; box-shadow: 0 0 5px var(--accent-50); }
+.raceinfo .key { color: var(--accent); margin-right: 8px; white-space: nowrap; }
+
+/* ---- title card ---- */
+.middle { position: absolute; inset: 0; display: grid; place-items: center; }
+.middle .board { position: relative; box-shadow: -15px 15px 0 rgba(0, 0, 0, 0.3); }
+.header .content { padding: 25px 80px; align-items: center; }
+.header .text { color: var(--accent); font-size: 72px; line-height: 1.2; font-weight: 700; text-transform: uppercase; letter-spacing: 4px; text-align: center; white-space: nowrap; }
+.header .sub { font-size: 28px; font-weight: 700; text-transform: uppercase; letter-spacing: 3px; }
+
+/* ---- interview ---- */
+.interview .board { left: 80px; bottom: 80px; min-width: 640px; }
+.interview .content { flex-direction: row; align-items: stretch; }
+.interview .number { align-self: stretch; display: grid; place-items: center; min-width: 130px; padding: 0 28px 0 34px; background: var(--accent); color: var(--on-accent); font-size: 84px; line-height: 1; transform: skewX(calc(var(--skew) * -1)); }
+.interview .number span { transform: skewX(var(--skew)); }
+.interview .lines { padding: 20px 60px 22px 36px; }
+.interview .no-number { padding-left: 60px; }
+.interview .label { font-size: 20px; letter-spacing: 2px; }
+.interview .name { font-size: 64px; line-height: 0.95; white-space: nowrap; }
+.interview .detail { font-size: 24px; font-weight: 500; color: var(--text-80); }
+
+/* ---- countdown ---- */
+.countdown .content { padding: 24px 90px 28px; align-items: center; min-width: 560px; }
+.countdown .label { font-size: 32px; letter-spacing: 4px; white-space: nowrap; }
+.countdown .clock { font-size: 170px; line-height: 0.95; font-weight: 800; font-style: italic; font-variant-numeric: tabular-nums; }
+.countdown .done { font-size: 84px; line-height: 1.2; white-space: nowrap; }
+
+/* ---- track map ---- */
+.track .card { position: absolute; left: 335px; top: 165px; width: 1250px; height: 750px; }
+.track .face { position: absolute; inset: 0; background: var(--panel-lift-2); box-shadow: 0 30px 60px rgba(0, 0, 0, 0.8); display: flex; flex-direction: column; padding: 0 15px; }
+.track .edge { position: absolute; top: 0; bottom: 0; width: 15px; background: var(--accent); }
+.track .edge.l { left: 0; }
+.track .edge.r { right: 0; }
+.track .head { height: 160px; flex: none; padding-top: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+.track .name { font-weight: 800; font-style: italic; font-size: 90px; line-height: 0.9; text-transform: uppercase; margin-bottom: 5px; white-space: nowrap; text-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
+.track .place { color: var(--accent); font-size: 28px; font-weight: 700; text-transform: uppercase; letter-spacing: 4px; white-space: nowrap; }
+.track .map { position: relative; flex: 1; min-height: 0; background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px); background-size: 50px 50px; }
+.track .foot { height: 130px; flex: none; margin: 0 -15px; background: var(--panel-lift-7); border-top: 4px solid var(--accent); display: flex; justify-content: center; align-items: center; gap: 120px; }
+.track .stat { display: flex; flex-direction: column; align-items: center; min-width: 100px; }
+.track .stat .k { color: var(--text-53); font-size: 16px; letter-spacing: 2px; font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
+.track .stat .v { font-size: 48px; line-height: 1; font-weight: 800; font-style: italic; white-space: nowrap; }
+.track .stat .v b { color: var(--accent); font-size: 0.6em; margin-left: 2px; font-style: normal; font-weight: 700; }
+.track .nomap { position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; font-weight: 700; color: var(--text-40); }
