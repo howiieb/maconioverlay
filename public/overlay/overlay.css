@@ -73,6 +73,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: transparent;
 .track .place { color: var(--accent); font-size: 28px; font-weight: 700; text-transform: uppercase; letter-spacing: 4px; white-space: nowrap; }
 .track .map { position: relative; flex: 1; min-height: 0; background-image: linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px); background-size: 50px 50px; }
 .track .foot { height: 130px; flex: none; margin: 0 -15px; background: var(--panel-lift-7); border-top: 4px solid var(--accent); display: flex; justify-content: center; align-items: center; gap: 120px; }
+.track .foot.bare { height: 15px; border-top: 0; background: none; }
 .track .stat { display: flex; flex-direction: column; align-items: center; min-width: 100px; }
 .track .stat .k { color: var(--text-53); font-size: 16px; letter-spacing: 2px; font-weight: 700; text-transform: uppercase; margin-bottom: 4px; }
 .track .stat .v { font-size: 48px; line-height: 1; font-weight: 800; font-style: italic; white-space: nowrap; }

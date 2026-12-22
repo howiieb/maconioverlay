@@ -11,7 +11,7 @@ const SHAPES = {
   circle: ['cx', 'cy', 'r'],
   ellipse: ['cx', 'cy', 'rx', 'ry'],
   text: ['x', 'y', 'font-size', 'text-anchor'],
-  tspan: ['x', 'y', 'dx', 'dy'],
+  tspan: ['x', 'y', 'dx', 'dy', 'font-size'],
 };
 const PRINTS_NOTHING = new Set(['defs', 'clippath', 'mask', 'symbol', 'marker', 'pattern', 'style', 'script', 'title', 'desc', 'metadata', 'foreignobject', 'lineargradient', 'radialgradient', 'filter', 'image', 'use']);
 const NUMERIC = /^[\d\s.,+\-eEa-zA-Z()%]*$/;
@@ -26,7 +26,21 @@ const decode = (s) => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (all, e) => {
 });
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/** Text sizes set by class in the file's own stylesheet, which is how iRacing sizes its corner numbers. */
+function classSizes(source) {
+  const sizes = new Map();
+  for (const [, css] of source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)) {
+    for (const [, selectors, body] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const size = fontSize(body);
+      if (size) for (const [, name] of selectors.matchAll(/\.([\w-]+)/g)) sizes.set(name, size);
+    }
+  }
+  return sizes;
+}
+const fontSize = (css) => /(?:^|[;\s])font-size\s*:\s*(\d+(?:\.\d+)?)(?:px)?\s*(?:;|$)/.exec(css ?? '')?.[1];
+
 function parse(source) {
+  const sizes = classSizes(source);
   const text = source
     .replace(/^\uFEFF/, '')
     .replace(/<!--[\s\S]*?-->/g, '')
@@ -51,6 +65,10 @@ function parse(source) {
     }
     const attrs = {};
     for (const a of m[3].matchAll(/([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) attrs[a[1].toLowerCase()] = decode(a[2] ?? a[3]);
+    if (name === 'text' || name === 'tspan') {
+      const size = fontSize(attrs.style) ?? (attrs.class ?? '').split(/\s+/).map((k) => sizes.get(k)).findLast(Boolean);
+      if (size) attrs['font-size'] = size;
+    }
     const node = { name, attrs, children: [] };
     top.children.push(node);
     if (!m[4]) {

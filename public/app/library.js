@@ -51,7 +51,7 @@ function TrackDialog({ track, onClose, onSaved }) {
         <div class="field"><span class="field-label">Kind</span><${Choice} label="Kind" value=${t.category} options=${Object.entries(CATEGORY)} onChange=${set('category')} /></div>
         <div class="triple"><${Field} label="Opened"><${Text} value=${t.opened} onInput=${set('opened')} /><//><${Field} label="Length (miles)">${num('lengthMi')}<//><${Field} label="Turns">${num('turns')}<//></div>
         <div class="triple"><${Field} label="Banking"><${Text} placeholder="18-20° / 4°" value=${t.banking} onInput=${set('banking')} /><//><${Field} label="Pit speed (mph)">${num('pitSpeed')}<//><${Field} label="iRacing track ID">${num('iracingId')}<//></div>
-        <div class="field"><span class="field-label">Racing direction</span><${Choice} label="Racing direction" value=${t.direction} options=${[['', 'Usual for its kind'], ['ccw', 'Anticlockwise'], ['cw', 'Clockwise']]} onChange=${set('direction')} /></div>
+        <div class="field"><span class="field-label">Racing direction</span><${Choice} label="Racing direction" value=${t.direction} options=${[['', 'Read from the map'], ['ccw', 'Anticlockwise'], ['cw', 'Clockwise']]} onChange=${set('direction')} /></div>
       </div>
     </div>
   <//>`;

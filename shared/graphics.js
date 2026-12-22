@@ -237,8 +237,7 @@ export function resolveData(type, data, lib) {
   if (type === 'track') {
     const t = data.trackId && lib.track(data.trackId);
     return {
-      // Ovals run anticlockwise and most road courses clockwise unless told otherwise.
-      track: t?.hasMap ? { id: t.id, v: t.svgVersion, direction: t.direction || (/oval/.test(t.category) ? 'ccw' : 'cw') } : null,
+      track: t?.hasMap ? { id: t.id, v: t.svgVersion, direction: t.direction, usual: /oval/.test(t.category) ? 'ccw' : 'cw' } : null,
       title: data.title || t?.name || '',
       subtitle: data.subtitle || [t?.config, t?.location].filter(Boolean).join(' · ') || '',
       stats: t ? trackStats(t, data.stats, data.units) : [],

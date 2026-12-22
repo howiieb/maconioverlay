@@ -166,11 +166,12 @@ function track(data, env) {
     head.replaceChildren(name, place);
     stats = d.stats.map((s) => h('div', 'stat', h('span', 'k', s.label), h('span', 'v', ...withUnits(s.value))));
     foot.replaceChildren(...stats);
+    foot.classList.toggle('bare', !stats.length);
     fit(name, 1160, 90);
     fit(place, 1160, 28, 14);
     words = [name, place];
     box.replaceChildren();
-    map = drawMap(box, env.markup, { solid: d.mapStyle === 'solid', pits: d.showPits, turns: d.showTurns, laps: d.showLap && !env.still, direction: d.track?.direction });
+    map = drawMap(box, env.markup, { solid: d.mapStyle === 'solid', pits: d.showPits, turns: d.showTurns, laps: d.showLap && !env.still, direction: d.track?.direction, usual: d.track?.usual });
     if (!map && !d.track) box.append(h('div', 'nomap', d.title ? 'Map coming soon' : ''));
   }
 

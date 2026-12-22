@@ -57,3 +57,11 @@ test('layer names', () => {
   assert.deepEqual(['active', 'inactive', 'Start_Finish_Link', 'sf-layer', 'Mergeline', 'pit-layer', 'track-layer', 'Turn numbers', 'xyz', ''].map(layerFor),
     ['track', 'inactive', 'sf', 'sf', 'pit', 'pit', 'track', 'turns', null, null]);
 });
+
+test("corner numbers keep the size set in the file's stylesheet, as iRacing's do", () => {
+  const out = normaliseTrackSvg({
+    'active.svg': '<svg><path class="st0" d="M0 0H9V9Z"/></svg>',
+    'turns.svg': "<svg><style type=\"text/css\">\n.st0{fill:#FFF;}\n.st1{font-family:'ArialMT';}\n.st2{font-size:36px;}\n</style><text transform=\"matrix(1 0 0 1 317 948)\" class=\"st0 st1 st2\">1</text><text style=\"font-size: 20px\">2</text></svg>",
+  });
+  assert.match(out, /<text font-size="36" transform="matrix\(1 0 0 1 317 948\)">1<\/text><text font-size="20">2<\/text>/);
+});
