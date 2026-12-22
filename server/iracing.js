@@ -23,9 +23,10 @@ export function readTracks(get) {
   if (!Array.isArray(get) || !get.length || !get[0]?.track_id || !get[0]?.track_name) {
     throw new UserError("The track list doesn't look like the response from /data/track/get.");
   }
-  return get.map((t) => ({
+  const list = get.map((t) => ({
     iracingId: t.track_id,
     name: t.track_name,
+    path: t.track_dirpath,
     config: t.config_name && t.config_name !== 'N/A' ? t.config_name : '',
     location: t.location,
     category: t.category ?? (t.is_dirt ? 'dirt_' : '') + (t.is_oval ? 'oval' : 'road'),
@@ -34,6 +35,14 @@ export function readTracks(get) {
     turns: t.corners_per_lap,
     pitSpeed: t.pit_road_speed_limit,
   }));
+  // A rescanned track can be listed twice under one name. IDs only go up, so
+  // the highest is the current one.
+  const newest = new Map();
+  for (const t of list) {
+    const key = `${t.name}|${t.config}`.toLowerCase();
+    if (!(newest.get(key)?.iracingId > t.iracingId)) newest.set(key, t);
+  }
+  return [...newest.values()];
 }
 
 export function createIracingImport(library, { fetch = globalThis.fetch } = {}) {
@@ -67,6 +76,7 @@ export function createIracingImport(library, { fetch = globalThis.fetch } = {}) 
         } catch (e) {
           job.failed.push({ label: item.name, reason: e.cause?.code ? `couldn't reach iRacing (${e.cause.code})` : e.message });
         }
+        library.settleTurns([{ id: item.id, track: item.track }]);
         job.done++;
       }
     };
@@ -88,9 +98,11 @@ export function createIracingImport(library, { fetch = globalThis.fetch } = {}) 
         list.forEach((t, i) => {
           const asset = assets[t.iracingId];
           if (!asset?.track_map || (!replaceMaps && library.track(ids[i]).hasMap)) return;
-          queue.push({ id: ids[i], asset, name: [t.name, t.config].filter(Boolean).join(' ') });
+          queue.push({ id: ids[i], asset, track: t, name: [t.name, t.config].filter(Boolean).join(' ') });
         });
       }
+      const waiting = new Set(queue.map((q) => q.id));
+      library.settleTurns(list.map((t, i) => ({ id: ids[i], track: t })).filter(({ id }) => !waiting.has(id)));
       job = { ...result, total: queue.length, done: 0, saved: 0, failed: [], running: queue.length > 0 };
       if (queue.length) run(queue);
       return job;

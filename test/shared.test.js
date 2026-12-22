@@ -44,6 +44,7 @@ test('themes only accept safe values', () => {
 test('track facts suit the track and skip blanks', () => {
   const oval = { category: 'oval', opened: '1995', lengthMi: 1.5, banking: '20°', turns: 4 };
   assert.deepEqual(trackStats(oval, 'auto', 'mi').map((s) => s.value), ['1995', '1.5mi', '20°']);
+  assert.deepEqual(trackStats({ ...oval, banking: '' }, 'auto', 'mi').map((s) => s.label), ['Opened', 'Length'], 'an oval never falls back to counting turns');
   const road = { category: 'road', opened: '', lengthMi: 4.048, turns: 14, pitSpeed: 45 };
   assert.deepEqual(trackStats(road, 'auto', 'km').map((s) => s.value), ['6.51km', '14', '72km/h']);
 });

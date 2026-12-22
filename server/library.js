@@ -1,5 +1,6 @@
 import { EventEmitter } from 'node:events';
 import { UserError } from './errors.js';
+import { factsFor, countTurns, isOval, turnBanking } from './facts.js';
 import { normaliseTrackSvg, SvgError, layerFor } from './svg.js';
 import { parseCsv, toCsv } from '../shared/csv.js';
 
@@ -78,7 +79,28 @@ export function createLibrary(db) {
     const keys = Object.keys(t);
     if (keys.length) db.run(`UPDATE tracks SET ${keys.map((k) => `${COLUMNS[k]} = ?`).join(', ')} WHERE id = ?`, ...Object.values(t), id);
   });
-  const setSvg = (id, svg) => db.run('UPDATE tracks SET svg = ?, svg_version = svg_version + 1 WHERE id = ?', svg, id);
+  const setSvg = (id, svg) => {
+    db.run('UPDATE tracks SET svg = ?, svg_version = svg_version + 1 WHERE id = ?', svg, id);
+    fillTurns(id);
+  };
+
+  /** Corner count for a road course: the map's own numbering, then `fallback`. */
+  function fillTurns(id, fallback) {
+    const t = track(id);
+    if (!t || t.turns || isOval(t)) return false;
+    const turns = whole(countTurns(db.get('SELECT svg FROM tracks WHERE id = ?', id).svg) ?? fallback);
+    if (turns) updateTrack(id, { turns });
+    return !!turns;
+  }
+
+  /** Fill gaps from the built-in facts. Never touches what's already there. */
+  function fillFacts(id) {
+    const t = track(id);
+    const { turns, ...known } = factsFor(t);
+    const next = Object.fromEntries(Object.entries(known).filter(([k, v]) => v && !t[k]));
+    updateTrack(id, next);
+    return fillTurns(id, turns) || Object.keys(next).length > 0;
+  }
 
   const byName = (name, config) => db.get('SELECT id FROM tracks WHERE name = ? AND config = ?', name, config)?.id;
   const byIracing = (n) => (n ? db.get('SELECT id FROM tracks WHERE iracing_id = ?', n)?.id : undefined);
@@ -126,12 +148,18 @@ export function createLibrary(db) {
 
     saveTrack(id, body) {
       const svg = body.svg ? svgOrUserError(body.svg) : null;
+      let created = false;
       const saved = db.tx(() => {
         if (id && !track(id)) throw new UserError('That track has been deleted.', 404);
         if (id) updateTrack(id, cleanTrack(body, { partial: true }));
-        else id = insertTrack(cleanTrack(body));
+        else {
+          id = insertTrack(cleanTrack(body));
+          created = true;
+        }
         if (svg) setSvg(id, svg);
         else if (body.svg === null) setSvg(id, null);
+        // Only when new, so a detail cleared on purpose stays cleared.
+        if (created) fillFacts(id);
         return track(id);
       });
       changed();
@@ -154,7 +182,9 @@ export function createLibrary(db) {
         const clear = Object.keys(raw).filter((f) => f !== 'iracingId' && !raw[f].trim());
         try {
           // A spreadsheet is a deliberate edit, so its values win.
-          return upsert(cleanTrack(raw, { partial: true }), { overwrite: true, clear });
+          const r = upsert(cleanTrack(raw, { partial: true }), { overwrite: true, clear });
+          if (r.created) fillFacts(r.id);
+          return r;
         } catch (e) {
           if (e instanceof UserError) throw new UserError(`Row ${i + 2}: ${e.message} Nothing was imported.`);
           throw e;
@@ -191,8 +221,10 @@ export function createLibrary(db) {
           const label = text(item.label, 100);
           try {
             const svg = svgOrUserError(item.files);
-            const id = item.trackId && track(item.trackId) ? item.trackId : insertTrack(cleanTrack({ name: label.replace(/\.svg$/i, '').replace(/^\d+[-_ ]+/, '').replace(/[-_]+/g, ' ').trim() || label }));
+            const known = item.trackId && track(item.trackId);
+            const id = known ? item.trackId : insertTrack(cleanTrack({ name: label.replace(/\.svg$/i, '').replace(/^\d+[-_ ]+/, '').replace(/[-_]+/g, ' ').trim() || label }));
             setSvg(id, svg);
+            if (!known) fillFacts(id);
             saved++;
           } catch (e) {
             if (!(e instanceof UserError)) throw e;
@@ -205,13 +237,32 @@ export function createLibrary(db) {
     },
 
     upsertFromIracing(tracks) {
-      const out = db.tx(() => tracks.map((t) => upsert(cleanTrack(t, { partial: true }), { overwrite: false })));
+      const out = db.tx(() => tracks.map((t) => {
+        const known = factsFor(t);
+        return upsert(cleanTrack({
+          ...t,
+          opened: known.opened ?? '',
+          banking: known.banking ?? (isOval(t) ? turnBanking(t.banking) : ''),
+          // A road course's count waits for its map; see settleTurns.
+          turns: isOval(t) ? t.turns : null,
+        }, { partial: true }), { overwrite: false });
+      }));
       changed();
       return { ...tally(out), ids: out.map((r) => r.id) };
     },
     storeLayers(id, files) {
       setSvg(id, svgOrUserError(files));
       changed();
+    },
+    /** Once the map has had its chance: the looked-up count, then iRacing's. */
+    settleTurns(rows) {
+      const filled = db.tx(() => rows.filter(({ id, track: t }) => track(id) && fillTurns(id, factsFor(t).turns ?? t.turns)));
+      if (filled.length) changed();
+    },
+    fillAllFacts() {
+      const filled = db.tx(() => db.all('SELECT id FROM tracks').filter(({ id }) => fillFacts(id)).length);
+      if (filled) changed();
+      return { filled };
     },
 
     exportAll: () => ({

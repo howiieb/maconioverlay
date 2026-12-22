@@ -1,11 +1,12 @@
 import { html, useState, useEffect, useRef, api, attempt, fail, toast, useApi, Dialog, Field, Text, Num, Choice, Problem, confirmThat, readFile, readSheet } from './ui.js';
 import { TrackGrid, TrackThumb, CATEGORY } from './tracks-grid.js';
+import { groupByPlace } from '/shared/places.js';
 
 // --------------------------------------------------------------- one track
 
 const BLANK = { name: '', config: '', location: '', category: 'oval', opened: '', lengthMi: null, banking: '', turns: null, pitSpeed: null, direction: '', iracingId: null };
 
-function TrackDialog({ track, onClose, onSaved }) {
+function TrackDialog({ track, siblings, onAdd, onClose, onSaved }) {
   const [t, setT] = useState({ ...BLANK, ...track });
   const [svg, setSvg] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -34,8 +35,8 @@ function TrackDialog({ track, onClose, onSaved }) {
       toast('Map saved');
     } catch (err) { fail(err); } finally { setBusy(false); }
   };
-  return html`<${Dialog} wide title=${track.id ? track.name : 'Add a track'} onClose=${onClose} foot=${html`
-      ${track.id && html`<button class="danger" onClick=${async () => { if (await confirmThat(`Delete ${track.name}?`, 'Shows that use it will need another track. Anything already on air stays up.', 'Delete track') && await attempt(() => api('DELETE', `/api/tracks/${track.id}`), 'Track deleted')) { onSaved(); onClose(); } }}>Delete</button>`}
+  return html`<${Dialog} wide title=${track.id ? track.name : track.name ? `Add a layout to ${track.name}` : 'Add a track'} onClose=${onClose} foot=${html`
+      ${track.id && html`<button class="danger" onClick=${async () => { if (await confirmThat(`Delete ${[track.name, track.config].filter(Boolean).join(', ')}?`, 'Shows that use it will need another track. Anything already on air stays up.', 'Delete track') && await attempt(() => api('DELETE', `/api/tracks/${track.id}`), 'Track deleted')) { onSaved(); onClose(); } }}>Delete</button><button onClick=${() => onAdd(track)}>Add another layout</button>`}
       <span class="spacer"></span><button onClick=${onClose}>Cancel</button>
       <button class="primary" disabled=${busy || !t.name.trim()} onClick=${async () => { if (await save()) { toast('Track saved'); onClose(); } }}>Save track</button>`}>
     <div class="track-edit">
@@ -46,11 +47,13 @@ function TrackDialog({ track, onClose, onSaved }) {
         <p class="hint">One drawing, or iRacing's separate layer files selected together. Pit lane and start/finish are recognised by name.</p>
       </div>
       <div class="track-fields">
-        <${Field} label="Track"><${Text} autofocus value=${t.name} onInput=${set('name')} /><//>
-        <div class="pair"><${Field} label="Layout"><${Text} placeholder="Oval, Roval, Full course" value=${t.config} onInput=${set('config')} /><//><${Field} label="Place"><${Text} value=${t.location} onInput=${set('location')} /><//></div>
+        <${Field} label="Track"><${Text} autofocus=${!t.name} value=${t.name} onInput=${set('name')} /><//>
+        ${siblings > 0 && t.name.trim() !== track.name && html`<p class="hint">Layouts sit together when the track name matches, so this one will move away from the other ${siblings} under ${track.name}.</p>`}
+        ${!track.id && html`<p class="hint">Leave details blank if you don't have them. Opening year, banking and turns are filled in for tracks the library knows.</p>`}
+        <div class="pair"><${Field} label="Layout"><${Text} autofocus=${!track.id && !!track.name} placeholder="Oval, Roval, Full course" value=${t.config} onInput=${set('config')} /><//><${Field} label="Place"><${Text} value=${t.location} onInput=${set('location')} /><//></div>
         <div class="field"><span class="field-label">Kind</span><${Choice} label="Kind" value=${t.category} options=${Object.entries(CATEGORY)} onChange=${set('category')} /></div>
         <div class="triple"><${Field} label="Opened"><${Text} value=${t.opened} onInput=${set('opened')} /><//><${Field} label="Length (miles)">${num('lengthMi')}<//><${Field} label="Turns">${num('turns')}<//></div>
-        <div class="triple"><${Field} label="Banking"><${Text} placeholder="18-20° / 4°" value=${t.banking} onInput=${set('banking')} /><//><${Field} label="Pit speed (mph)">${num('pitSpeed')}<//><${Field} label="iRacing track ID">${num('iracingId')}<//></div>
+        <div class="triple"><${Field} label="Banking"><${Text} placeholder="18-20°" value=${t.banking} onInput=${set('banking')} /><//><${Field} label="Pit speed (mph)">${num('pitSpeed')}<//><${Field} label="iRacing track ID">${num('iracingId')}<//></div>
         <div class="field"><span class="field-label">Racing direction</span><${Choice} label="Racing direction" value=${t.direction} options=${[['', 'Read from the map'], ['ccw', 'Anticlockwise'], ['cw', 'Clockwise']]} onChange=${set('direction')} /></div>
       </div>
     </div>
@@ -136,12 +139,15 @@ function SvgImport({ tracks, onDone }) {
     </div>`;
   }
   const count = rows.filter((r) => r.include).length;
+  const places = groupByPlace(tracks);
   return html`<div class="matches"><ul>${rows.map((r, i) => {
       const set = (patch) => setRows(rows.map((x, n) => (n === i ? { ...x, ...patch } : x)));
       const hit = tracks.find((t) => t.id === r.trackId);
       return html`<li key=${i}><input type="checkbox" aria-label=${`Import ${r.label}`} checked=${r.include} onChange=${(e) => set({ include: e.target.checked })} />
         <span class="file">${r.label}</span>
-        <select aria-label=${`Track for ${r.label}`} value=${r.trackId ?? ''} onChange=${(e) => set({ trackId: Number(e.target.value) || null })}><option value="">New track</option>${tracks.map((t) => html`<option key=${t.id} value=${t.id}>${[t.name, t.config].filter(Boolean).join(', ')}</option>`)}</select>
+        <select aria-label=${`Track for ${r.label}`} value=${r.trackId ?? ''} onChange=${(e) => set({ trackId: Number(e.target.value) || null })}><option value="">New track</option>${places.map((g) => (g.tracks.length > 1
+          ? html`<optgroup key=${g.key} label=${g.name}>${g.tracks.map((t) => html`<option key=${t.id} value=${t.id}>${g.name}, ${t.layout}</option>`)}</optgroup>`
+          : html`<option key=${g.key} value=${g.tracks[0].id}>${[g.tracks[0].name, g.tracks[0].config].filter(Boolean).join(', ')}</option>`))}</select>
         ${hit?.hasMap && html`<small>Replaces its current map</small>`}</li>`;
     })}</ul>
     <div class="row-wrap"><button onClick=${() => setRows(null)}>Start over</button><button class="primary" disabled=${!count || progress !== null} onClick=${run}>${progress !== null ? `Saving ${progress} of ${count}…` : `Save ${count} map${count === 1 ? '' : 's'}`}</button></div></div>`;
@@ -221,11 +227,18 @@ export function TracksPage({ me }) {
   if (error && !data) return html`<${Problem} error=${error} retry=${reload} />`;
   if (!data) return null;
   const missing = data.filter((t) => !t.hasMap).length;
+  const places = groupByPlace(data).length;
+  const addLayout = ({ name, location, category, opened }) => setEditing({ name, location, category, opened });
+  const lookUp = async () => {
+    const r = await attempt(() => api('POST', '/api/tracks/facts'));
+    if (r) { toast(r.filled ? `Filled in ${r.filled} layout${r.filled === 1 ? '' : 's'}` : 'Nothing to fill in'); reload(); }
+  };
   return html`<div class="page">
-    <div class="page-head"><div><h1>Tracks</h1><p>${data.length} track${data.length === 1 ? '' : 's'}${missing ? `, ${missing} without a map` : ''}. Shared by every show.</p></div>
-      ${canEdit && html`<div class="row-wrap"><button onClick=${() => setImporting(true)}>Import</button><button class="primary" onClick=${() => setEditing({})}>Add a track</button></div>`}</div>
-    <${TrackGrid} tracks=${data} extraKinds=${missing ? [['nomap', 'No map']] : []} onPick=${(t) => canEdit && setEditing(t)} empty="No tracks yet. Add one, or import a batch." />
-    ${editing && html`<${TrackDialog} track=${editing} onClose=${() => setEditing(null)} onSaved=${reload} />`}
+    <div class="page-head"><div><h1>Tracks</h1><p>${places} track${places === 1 ? '' : 's'}${data.length > places ? `, ${data.length} layouts` : ''}${missing ? `, ${missing} without a map` : ''}. Shared by every show.</p></div>
+      ${canEdit && html`<div class="row-wrap"><button title="Fill in missing opening years, banking and turns" onClick=${lookUp}>Fill in facts</button><button onClick=${() => setImporting(true)}>Import</button><button class="primary" onClick=${() => setEditing({})}>Add a track</button></div>`}</div>
+    <${TrackGrid} tracks=${data} extraKinds=${missing ? [['nomap', 'No map']] : []} onPick=${(t) => canEdit && setEditing(t)}
+      onAdd=${canEdit ? addLayout : undefined} empty="No tracks yet. Add one, or import a batch." />
+    ${editing && html`<${TrackDialog} key=${editing.id ?? `new ${editing.name}`} track=${editing} onAdd=${addLayout} siblings=${editing.id ? data.filter((t) => t.name === editing.name && t.id !== editing.id).length : 0} onClose=${() => setEditing(null)} onSaved=${reload} />`}
     ${importing && html`<${ImportDialog} tracks=${data} onClose=${() => setImporting(false)} onChange=${reload} />`}
   </div>`;
 }

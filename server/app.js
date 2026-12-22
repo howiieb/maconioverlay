@@ -154,6 +154,7 @@ export function createApp(config, { fetch } = {}) {
   route('PUT', '/api/tracks/:id', EDITOR, async (c) => library.saveTrack(idOf(c.params.id), await c.body()));
   route('DELETE', '/api/tracks/:id', EDITOR, (c) => library.deleteTrack(idOf(c.params.id)));
   route('GET', '/api/tracks.csv', USER, (c) => send(c.res, 200, library.csv(), { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': 'attachment; filename="tracks.csv"' }));
+  route('POST', '/api/tracks/facts', EDITOR, () => library.fillAllFacts());
   route('POST', '/api/import/csv', EDITOR, async (c) => library.importCsv((await c.body()).csv));
   route('POST', '/api/import/svg-match', EDITOR, async (c) => library.matchSvgs((await c.body()).items ?? []));
   route('POST', '/api/import/svg', EDITOR, async (c) => library.importSvgs((await c.body()).items));

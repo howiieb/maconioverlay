@@ -35,6 +35,8 @@ const MIGRATIONS = [
     PRIMARY KEY (show_id, user_id)
   );
   `,
+  // The first seed listed the straights as well; banking now means the turns.
+  `UPDATE tracks SET banking = '18-20°' WHERE iracing_id = 20 AND banking = '18-20° / 4°';`,
 ];
 
 export function openDb(file) {

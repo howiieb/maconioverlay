@@ -79,6 +79,16 @@ On the Tracks page, choose **Import**:
 - **iRacing**: the saved responses from `/data/track/get` and `/data/track/assets`. Fills in details and downloads every map.
 - **Backup**: one file with the whole library.
 
+Tracks with the same name are shown as one, with their layouts underneath. iRacing's `[Legacy]` scans go under the current track.
+
+### Facts
+
+Ovals show their banking in the turns: a range where it's progressive, or both ends (`25° / 23°`) where they differ. Road courses show their number of turns. `seed/facts.json` holds looked-up banking, turn counts and opening years for most of iRacing's tracks. They fill in when a track is added or imported, or when you press **Fill in facts**, and never replace something you typed.
+
+- A road course's turns come from the highest corner number on its map, then the facts file, then iRacing.
+- If the facts file has no banking for an oval, iRacing's own figure is used.
+- To correct or add one, edit `seed/facts.json` and restart. `names` are the names it answers to, `path` is iRacing's folder for the track, and the first layout listed is the main one.
+
 Groups inside an SVG are recognised by name: anything with `pit` or `merge` is pit lane, `start` or `finish` is the line, `turn` or `corner` is corner numbers. The rest is the track. Uploads are rebuilt from plain shapes, so scripts and links in a file never reach a browser.
 
 ## Changing or adding a graphic

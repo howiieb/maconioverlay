@@ -207,7 +207,7 @@ export function trackStats(track, wanted, units) {
   const order = Array.isArray(wanted)
     ? wanted
     : /oval/.test(track.category || '')
-      ? ['opened', 'length', 'banking', 'turns', 'pitSpeed']
+      ? ['opened', 'length', 'banking', 'pitSpeed']
       : ['opened', 'length', 'turns', 'pitSpeed'];
   const stats = order.filter((k) => all[k]).map((k) => ({ label: STAT_FIELDS[k], value: String(all[k]) }));
   return Array.isArray(wanted) ? stats : stats.slice(0, 3);

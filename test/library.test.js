@@ -38,7 +38,7 @@ test('one bad file does not sink the rest, but one bad row stops a spreadsheet',
 test('the exported spreadsheet comes back unchanged', async (t) => {
   const { admin } = await start(t);
   const { data: csv } = await admin.get('/api/tracks.csv');
-  assert.match(csv, /18-20° \/ 4°/);
+  assert.match(csv, /18-20°/);
   assert.deepEqual((await admin.post('/api/import/csv', { csv })).data, { created: 0, updated: 0, unchanged: 1 });
 });
 
