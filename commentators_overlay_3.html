@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Maconi Entertainment Commentators (3)</title>
+    <style>
+      /* --- CONFIG & FONTS --- */
+      @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&display=swap");
+      :root {
+        --yel: #ffde01;
+        --blk: rgba(5, 5, 5, 0.95);
+        --font: "Industry Test", "Barlow Condensed", sans-serif;
+      }
+
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        font-family: var(--font);
+      }
+
+      /* --- LAYOUT --- */
+      .board {
+        position: absolute;
+        bottom: 80px;
+        left: 80px;
+        min-width: 800px;
+        background: var(--blk);
+        border-left: 10px solid var(--yel);
+        transform: skewX(-15deg);
+        box-shadow: 15px 15px 0 rgba(0, 0, 0, 0.3);
+      }
+      .content {
+        padding: 20px 50px;
+        transform: skewX(15deg);
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* --- PERSON BLOCKS --- */
+      .row {
+        display: flex;
+        gap: 60px;
+        align-items: flex-start;
+      }
+      .row.prod {
+        border-top: 2px solid #333;
+        margin-top: 10px;
+        padding-top: 10px;
+        gap: 15px;
+        align-items: center;
+      }
+
+      .person {
+        cursor: pointer;
+        transition: 0.1s;
+      }
+      .person:active {
+        transform: translateY(2px);
+        opacity: 0.8;
+      }
+      .person:hover .name {
+        color: var(--yel);
+        text-decoration: underline;
+      }
+
+      /* --- TYPOGRAPHY --- */
+      .role {
+        color: var(--yel);
+        font-size: 14px;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 2px;
+      }
+      .name {
+        color: #fff;
+        font-size: 48px;
+        font-weight: 700;
+        font-style: italic;
+        text-transform: uppercase;
+        line-height: 0.9;
+      }
+      .social {
+        color: #ccc;
+        font-family: "Barlow Condensed";
+        font-size: 18px;
+        height: 20px;
+      }
+      .social:empty {
+        display: none;
+      }
+
+      /* PRODUCER OVERRIDES (Cascading styles to save lines) */
+      .row.prod .role {
+        color: #666;
+        letter-spacing: 1px;
+      }
+      .row.prod .name {
+        font-size: 18px;
+        color: #ddd;
+        font-style: normal;
+      }
+      .hidden {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="board">
+      <div class="content">
+        <div class="row">
+          <div class="person" onclick="cycle('c1')">
+            <div class="role" id="c1-role">Commentator</div>
+            <div class="name" id="c1-name">Loading...</div>
+            <div class="social" id="c1-soc"></div>
+          </div>
+          <div class="person" onclick="cycle('c2')">
+            <div class="role" id="c2-role">Commentator</div>
+            <div class="name" id="c2-name">Loading...</div>
+            <div class="social" id="c2-soc"></div>
+          </div>
+          <div class="person" onclick="cycle('c3')">
+            <div class="role" id="c3-role">Commentator</div>
+            <div class="name" id="c3-name">Loading...</div>
+            <div class="social" id="c3-soc"></div>
+          </div>
+        </div>
+        <div class="row prod" id="prod-row">
+          <div class="role">Producer</div>
+          <div class="person" onclick="cycle('prod')">
+            <div class="name" id="prod-name">Loading...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // DATA
+      const people = {
+        adam: { name: "Adam Thomsen", social: "ttv/AJTDarts" },
+        david: { name: "David Kreutz", social: "" },
+        dylan: { name: "Dylan Coyle", social: "@DylanRCoyle" },
+        ewan: { name: "Ewan O'Leary", social: "@ewan_oleary" },
+        howie: { name: "Howie Burroughs", social: "" },
+        james: { name: "James Newton", social: "@jamesnewtonmusicandracing" },
+        jeremy: { name: "Jeremy Briggs", social: "" },
+        justin: { name: "Justin Prince", social: "@JustinPSports" },
+        kirk: { name: "Kirk Mills", social: "@KirkAMills" },
+        marty: { name: "Marty Czekala", social: "@martyczekala" },
+        morgan: { name: "Morgan Cook", social: "" },
+        ron: { name: "Ron Maunz", social: "@countyline_tw" },
+        saagar: { name: "Saagar Bakshi", social: "" },
+        skye: { name: "Skye Schreck", social: "@skye_racing" },
+      };
+
+      // STATE (Load or Default)
+      const defaults = {
+        c1: "howie",
+        c2: "jeremy",
+        c3: "dylan",
+        prod: "howie",
+      };
+      let config = {
+        ...defaults,
+        ...(JSON.parse(localStorage.getItem("raceCfg")) || {}),
+      };
+
+      // RENDER LOOP
+      function render() {
+        // 1. Update text for all roles
+        ["c1", "c2", "c3", "prod"].forEach((role) => {
+          const person = people[config[role]] || { name: "", social: "" };
+          document.getElementById(`${role}-name`).textContent = person.name;
+          if (role !== "prod")
+            document.getElementById(`${role}-soc`).textContent = person.social;
+        });
+      }
+
+      // INTERACTION
+      function cycle(role) {
+        const keys = Object.keys(people);
+        const nextIdx = (keys.indexOf(config[role]) + 1) % keys.length;
+        config[role] = keys[nextIdx];
+        localStorage.setItem("raceCfg", JSON.stringify(config));
+        render();
+      }
+
+      // INIT
+      render();
+      setInterval(render, 5000); // Check for external changes
+    </script>
+  </body>
+</html>

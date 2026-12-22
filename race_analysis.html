@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Racing Info Panel (Yellow/Black) - Left Bullets</title>
+    <style>
+      /* --- CONFIG & FONTS --- */
+      @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&display=swap");
+      :root {
+        --yel: #ffde01;
+        --blk: rgba(5, 5, 5, 0.95);
+        --font: "Industry Test", "Barlow Condensed", sans-serif;
+      }
+
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        font-family: var(--font);
+        background: transparent;
+      }
+
+      /* --- LAYOUT --- */
+      .board {
+        position: absolute;
+        /* ANCHORED RIGHT */
+        bottom: 200px;
+        right: 80px;
+
+        min-width: 450px;
+        max-width: 750px;
+        width: fit-content;
+
+        background: var(--blk);
+        /* Yellow accent on the RIGHT edge */
+        border-right: 10px solid var(--yel);
+
+        transform: skewX(-15deg);
+        box-shadow: -15px 15px 0 rgba(0, 0, 0, 0.3);
+
+        display: flex;
+        flex-direction: column;
+      }
+
+      .content {
+        padding: 25px 60px 25px 40px;
+        /* Un-skew text */
+        transform: skewX(15deg);
+        display: flex;
+        flex-direction: column;
+      }
+
+      /* --- TYPOGRAPHY --- */
+
+      .panel-header {
+        color: var(--yel);
+        font-size: 24px;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 2px;
+        border-bottom: 2px solid #333;
+        margin-bottom: 15px;
+        margin-left: 25px;
+        padding-bottom: 5px;
+        text-align: left;
+      }
+
+      /* List Container */
+      .info-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      /* List Items */
+      .info-item {
+        font-size: 30px;
+        font-weight: 700;
+        font-style: italic;
+        text-transform: uppercase;
+        color: white;
+        line-height: 1.1;
+
+        display: flex;
+        /* ALIGN LEFT (Flex-start) */
+        justify-content: flex-start;
+        align-items: baseline;
+        text-align: left;
+      }
+
+      /* Progressive left shift for each item - follows the skew angle */
+      .info-item:nth-child(1) {
+        margin-left: 11px;
+      }
+      .info-item:nth-child(2) {
+        margin-left: -3px;
+      }
+      .info-item:nth-child(3) {
+        margin-left: -15px;
+      }
+      .info-item:nth-child(4) {
+        margin-left: -27px;
+      }
+      .info-item:nth-child(5) {
+        margin-left: -39px;
+      }
+      .info-item:nth-child(n + 6) {
+        margin-left: -51px;
+      }
+
+      /* --- BULLET POINTS (LEFT SIDE) --- */
+      .info-item::before {
+        content: "";
+        display: inline-block;
+        flex-shrink: 0; /* Prevents squishing */
+        width: 10px;
+        height: 10px;
+        background: var(--yel);
+
+        /* Margin moved to RIGHT to push text away */
+        margin-right: 15px;
+
+        transform: rotate(45deg); /* Diamond bullet */
+        box-shadow: 0 0 5px rgba(255, 222, 1, 0.5);
+        position: relative;
+        top: -4px; /* Visual alignment fix */
+      }
+
+      /* --- SMART DATA STYLING --- */
+
+      /* Key (Yellow) */
+      .data-key {
+        color: var(--yel);
+        margin-right: 8px;
+      }
+
+      /* Value (White) */
+      .data-value {
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="board">
+      <div class="content">
+        <div class="panel-header">RACE INFORMATION</div>
+
+        <ul class="info-list">
+          <li class="info-item">200 laps</li>
+          <li class="info-item">
+            <span class="data-key">Stage 1:</span
+            ><span class="data-value"> Lap 45</span>
+          </li>
+          <li class="info-item">
+            <span class="data-key">Stage 2:</span
+            ><span class="data-value"> Lap 90</span>
+          </li>
+          <li class="info-item">
+            <span class="data-key">Tire sets:</span
+            ><span class="data-value">6</span>
+          </li>
+          <li class="info-item">
+            <span class="data-key">Incident limit:</span
+            ><span class="data-value">13x</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </body>
+</html>
