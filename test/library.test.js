@@ -96,3 +96,23 @@ test('map addresses are pinned to iRacing', () => {
   assert.ok(layerUrl('https://members-assets.iracing.com/a', 'b.svg').href.endsWith('/a/b.svg'));
   for (const [b, f] of [['https://iracing.com.evil.test/', 'a'], ['https://eviliracing.com/', 'a'], ['https://x.iracing.com/', '//evil.test/a'], ['https://x.iracing.com:8080/', 'a'], ['file:///etc/', 'passwd'], ['', 'a']]) assert.equal(layerUrl(b, f), null);
 });
+
+test('emptying a spreadsheet cell clears the detail; a missing column does not', async (t) => {
+  const s = await start(t);
+  const { data: track } = await s.admin.post('/api/tracks', { name: 'Test Oval', config: 'Oval', iracingId: 9001, banking: '99°', location: 'Here', turns: 4 });
+  const now = async () => (await s.admin.get('/api/tracks')).data.find((x) => x.id === track.id);
+  const r = await s.admin.post('/api/import/csv', { csv: 'iracingId,name,banking,turns\n9001,Test Oval,,\n' });
+  assert.equal(r.data.updated, 1);
+  assert.deepEqual([(await now()).banking, (await now()).turns, (await now()).location, (await now()).config], ['', null, 'Here', 'Oval']);
+  await s.admin.post('/api/import/csv', { csv: 'iracingId,name,config\n,Test Oval,Oval\n' });
+  assert.equal((await now()).iracingId, 9001);
+});
+
+test('the spreadsheet is marked as UTF-8 for Excel and still reads back', async (t) => {
+  const s = await start(t);
+  const res = await fetch(`${s.base}/api/tracks.csv`, { headers: { cookie: s.admin.cookie } });
+  const bytes = Buffer.from(await res.arrayBuffer());
+  assert.deepEqual([...bytes.subarray(0, 3)], [0xef, 0xbb, 0xbf]);
+  const back = await s.admin.post('/api/import/csv', { csv: bytes.toString('utf8') });
+  assert.deepEqual([back.data.created, back.data.updated], [0, 0]);
+});

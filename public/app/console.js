@@ -1,6 +1,5 @@
-import { html, useState, useEffect, useRef, useMemo, useApi, toast, fail, attempt, confirmThat, Menu, Dialog, Field, Check, Num, Text } from './ui.js';
+import { html, useState, useEffect, useRef, useMemo, useApi, toast, attempt, confirmThat, Menu, Dialog, Field, Check, Num, Text } from './ui.js';
 import { TYPES, summarise, formatClock } from '/shared/graphics.js';
-import { useDraft } from './live.js';
 import { EDITORS } from './editors.js';
 
 /** A scaled-down copy of the real output page, so previews can't drift from it. */
@@ -76,10 +75,11 @@ function SetupMenu({ show, act }) {
   `}<//>`;
 }
 
-function Editor({ compact, ownSource, show, g, act, send, serverNow, people, tracks, onReplay, onSelect }) {
-  const { draft, edit, flush } = useDraft(g, send, fail);
+function Editor({ live, compact, ownSource, show, g, act, send, serverNow, people, tracks, onReplay, onSelect }) {
+  const draft = live.draftOf(g);
+  const edit = (patch) => live.edit(g.id, patch);
+  const changed = g.changed || live.editing(g.id);
   const Form = EDITORS[g.type];
-  const run = async (op) => { await flush(); act(op, g); };
   const { layout } = draft;
   const moved = layout.x || layout.y || layout.scale !== 1;
   const setLayout = (patch) => edit({ layout: { ...layout, ...patch } });
@@ -109,11 +109,11 @@ function Editor({ compact, ownSource, show, g, act, send, serverNow, people, tra
       </details>
     </div>
     <footer>
-      ${!compact && html`<button class="quiet" onClick=${async () => { await flush(); onReplay(); }}>Play in preview</button>`}
+      ${!compact && html`<button class="quiet" onClick=${async () => { await live.flush(); onReplay(); }}>Play in preview</button>`}
       <span class="spacer"></span>
-      ${!g.on && ownSource && (g.changed || !g.live) && html`<button title="Change what this graphic's own OBS source shows, without taking it on air here" onClick=${() => run('update')}>Publish</button>`}
-      ${g.on && html`<button class="out" onClick=${() => run('out')}>Out</button>`}
-      ${g.on ? html`<button class="update" disabled=${!g.changed} onClick=${() => run('update')}>Update</button>` : html`<button class="take" onClick=${() => run('take')}>Take</button>`}
+      ${!g.on && ownSource && (changed || !g.live) && html`<button title="Change what this graphic's own OBS source shows, without taking it on air here" onClick=${() => act('update', g)}>Publish</button>`}
+      ${g.on && html`<button class="out" onClick=${() => act('out', g)}>Out</button>`}
+      ${g.on ? html`<button class="update" disabled=${!changed} onClick=${() => act('update', g)}>Update</button>` : html`<button class="take" onClick=${() => act('take', g)}>Take</button>`}
     </footer>
   </section>`;
 }
@@ -158,7 +158,7 @@ export function Console({ live, compact }) {
   const program = show.graphics.filter((x) => x.live).map((x) => ({ id: x.id, type: x.type, visible: x.on, takenAt: x.takenAt, endsAt: x.endsAt, data: x.live }));
   const timed = { ...show, now: serverNow() };
 
-  const editor = g && html`<${Editor} key=${g.id} compact=${compact} ownSource=${live.outputs.some((o) => o.mode === 'scene' && o.solo === g.id)} show=${show} g=${g} act=${act} send=${send} serverNow=${serverNow} people=${people} tracks=${tracks} onReplay=${() => setReplay((n) => n + 1)} onSelect=${select} />`;
+  const editor = g && html`<${Editor} key=${g.id} live=${live} compact=${compact} ownSource=${live.outputs.some((o) => o.mode === 'scene' && o.solo === g.id)} show=${show} g=${g} act=${act} send=${send} serverNow=${serverNow} people=${people} tracks=${tracks} onReplay=${() => setReplay((n) => n + 1)} onSelect=${select} />`;
 
   return html`<div class=${`console ${compact ? 'compact' : ''}`}>
     <div class="deck">

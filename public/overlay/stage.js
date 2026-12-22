@@ -42,11 +42,22 @@ export function createStage(root, { mapKey, still = false } = {}) {
     return t;
   }
 
+  /** Never wait long for a map: until it settles, the graphic can't be taken out. */
+  async function mapFor(slot, track) {
+    if (!track) return null;
+    let late = false;
+    const loading = loadMap(track, mapKey);
+    loading.then((markup) => {
+      if (!late || !markup || !slot.want.visible || !same(slot.want.data.track, track)) return;
+      slot.late = true; // draw it in now that it's here
+      pump(slot);
+    });
+    return Promise.race([loading, wait(4000).then(() => { late = true; return null; })]);
+  }
+
   async function build(slot, want) {
     const env = { theme, still };
-    if (want.type === 'track' && want.data.track) {
-      env.markup = await Promise.race([loadMap(want.data.track, mapKey), wait(4000).then(() => null)]);
-    }
+    if (want.type === 'track') env.markup = await mapFor(slot, want.data.track);
     const gfx = BUILDERS[want.type](want.data, env);
     const { x, y, scale } = want.data.layout;
     const el = h('div', `gfx ${want.type}`, gfx.el);
@@ -91,6 +102,8 @@ export function createStage(root, { mapKey, still = false } = {}) {
       for (;;) {
         const want = slot.want;
         const { view } = slot;
+        const late = slot.late;
+        slot.late = false;
         if (!want.visible) {
           if (view) { slot.view = null; await hide(view, want); }
         } else if (!view || view.takenAt !== want.takenAt || slot.replay) {
@@ -99,8 +112,8 @@ export function createStage(root, { mapKey, still = false } = {}) {
           if (slot.want !== want && !slot.want.visible) continue;
           if (view) { view.el.remove(); slot.view = null; }
           show(slot, next, want);
-        } else if (!looksSame(view, want)) {
-          const layoutOnly = view.theme === theme && same({ ...view.data, layout: null }, { ...want.data, layout: null });
+        } else if (late || !looksSame(view, want)) {
+          const layoutOnly = !late && view.theme === theme && same({ ...view.data, layout: null }, { ...want.data, layout: null });
           if (layoutOnly) {
             const { x, y, scale } = want.data.layout;
             const to = `translate(${x}px, ${y}px) scale(${scale})`;
@@ -112,14 +125,14 @@ export function createStage(root, { mapKey, still = false } = {}) {
             view.el.remove();
             show(slot, next, { animate: want.animate === 'full' && view.theme === theme && theme.motion === 'fade' ? 'fade' : 'none' });
           } else {
-            if (want.type === 'track') view.env.markup = await loadMap(want.data.track, mapKey);
+            if (want.type === 'track') view.env.markup = await mapFor(slot, want.data.track);
             view.el.style.transform = `translate(${want.data.layout.x}px, ${want.data.layout.y}px) scale(${want.data.layout.scale})`;
             view.data = want.data;
             await view.gfx.change(want.data, timeline(view));
           }
         }
         if (slot.view) { slot.view.endsAt = slot.want.endsAt; tick(slot.view); }
-        if (slot.want === want) break;
+        if (slot.want === want && !slot.late) break;
       }
     } finally {
       slot.busy = false;

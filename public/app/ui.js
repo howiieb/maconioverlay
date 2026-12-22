@@ -1,4 +1,5 @@
 import { html, render, useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect } from '/vendor/htm/standalone.module.js';
+import { getAgain } from '/assets/link.js';
 
 export { html, render, useState, useEffect, useRef, useCallback, useMemo, useLayoutEffect };
 
@@ -11,14 +12,18 @@ export async function api(method, path, body) {
   const url = guestKey ? `${path}${path.includes('?') ? '&' : '?'}key=${encodeURIComponent(guestKey)}` : path;
   let res;
   try {
-    res = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
+    res = method === 'GET' ? await getAgain(url) : await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) });
   } catch {
     throw new Error("Can't reach the server. Check your connection and try again.");
   }
   const data = await res.json().catch(() => ({}));
+  if (res.status === 401 && !guestKey && path !== '/api/login') signedOut();
   if (!res.ok) throw Object.assign(new Error(data.error || `The server answered with an error (${res.status}).`), { status: res.status });
   return data;
 }
+
+/** Ask the app to check whether this browser is still signed in. */
+export const signedOut = () => dispatchEvent(new Event('signed-out'));
 
 // ---------------------------------------------------------------- routing
 
@@ -57,11 +62,18 @@ export const attempt = async (fn, ok) => {
 };
 export function Toasts() {
   const [list, set] = useState([]);
+  const ref = useRef();
+  // Open dialogs cover everything else, so go back on top of them each time.
+  useEffect(() => {
+    if (!ref.current.showPopover) return;
+    if (ref.current.matches(':popover-open')) ref.current.hidePopover();
+    if (list.length) ref.current.showPopover();
+  }, [list]);
   pushToast = (t) => {
     set((l) => [...l.slice(-3), t]);
     setTimeout(() => set((l) => l.filter((x) => x.id !== t.id)), t.bad ? 8000 : t.action ? 7000 : 3000);
   };
-  return html`<div class="toasts" role="status">${list.map((t) => html`<div key=${t.id} class=${`toast ${t.bad ? 'bad' : ''}`}>
+  return html`<div class="toasts" role="status" popover="manual" ref=${ref}>${list.map((t) => html`<div key=${t.id} class=${`toast ${t.bad ? 'bad' : ''}`}>
     <span>${t.text}</span>
     ${t.action && html`<button class="link" onClick=${() => { t.action.run(); set((l) => l.filter((x) => x.id !== t.id)); }}>${t.action.label}</button>`}
   </div>`)}</div>`;
@@ -158,6 +170,13 @@ export const readFile = (file) => new Promise((ok, no) => {
   r.onerror = () => no(new Error(`Couldn't read ${file.name}.`));
   r.readAsText(file);
 });
+
+/** Excel saves plain CSV in the old Windows encoding, not UTF-8. */
+export async function readSheet(file) {
+  const bytes = await file.arrayBuffer();
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch { return new TextDecoder('windows-1252').decode(bytes); }
+}
 
 /** Load something from the API, reloading when `deps` change. */
 export function useApi(path, deps = []) {

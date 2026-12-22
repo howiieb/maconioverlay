@@ -53,7 +53,7 @@ function Show({ id, tab, me, base, bar }) {
     <nav aria-label="Show"><${Link} to=${base} aria-current=${tab === 'console' ? 'page' : undefined}>Console<//><${Link} to=${`${base}/setup`} aria-current=${tab === 'setup' ? 'page' : undefined}>Setup<//></nav>
     <${Link} to=${`${base}/setup`} class=${`outputs ${outputs.length ? 'good' : ''}`} title="Browser sources connected to this show">${outputs.length ? `${outputs.length} output${outputs.length > 1 ? 's' : ''}` : 'No output'}<//></div>`;
   return html`${bar(inside)}
-    ${status === 'lost' && html`<div class="banner bad" role="alert">Lost the connection. Reconnecting… Whatever is on air stays up.</div>`}
+    ${status === 'lost' && html`<div class="banner bad" role="alert">Lost the connection. Reconnecting… Whatever is on air stays up, and what you type is kept.</div>`}
     ${stale && html`<div class="banner">The app has been updated. <button class="link" onClick=${() => location.reload()}>Reload</button> when you have a moment.</div>`}
     ${status === 'denied' ? html`<div class="empty-note">This show isn't available. It may have been deleted, or your access may have changed. ${me && html`<${Link} to="/">See your shows<//>`}</div>`
       : !show ? html`<div class="empty-note">Connecting…</div>`
@@ -66,7 +66,12 @@ function App() {
   const [error, setError] = useState(null);
   const guest = /^\/control\/([^/]+)(\/setup)?$/.exec(route);
   const load = () => api('GET', '/api/me').then((s) => { setSession(s); setError(null); }, setError);
-  useEffect(() => { if (!guest) load(); }, [!!guest]);
+  useEffect(() => {
+    if (guest) return;
+    load();
+    addEventListener('signed-out', load);
+    return () => removeEventListener('signed-out', load);
+  }, [!!guest]);
 
   if (guest) {
     setGuestKey(decodeURIComponent(guest[1]));

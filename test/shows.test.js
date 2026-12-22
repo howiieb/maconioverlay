@@ -184,3 +184,37 @@ test('everything survives a restart, including what is on air', async (t) => {
   assert.deepEqual([graphic(out.last, 'header').on, graphic(out.last, 'header').data.text], [true, 'Feature']);
   await out.until((x) => !graphic(x.last, 'header').on, 3000);
 });
+
+test("a graphic's own OBS source only changes when published", async (t) => {
+  const { con, client, keys } = await withShow(t);
+  const own = client().ws(`/ws/output?key=${keys.outputKey}`);
+  await own.until((b) => b.last);
+  own.ws.send(JSON.stringify({ t: 'hello', obs: true, solo: 'header', mode: 'scene' }));
+  await con.until((b) => graphic(b.last, 'header').live);
+  await con.cmd('draft', { g: 'header', data: { text: 'half typ' } });
+  await sleep(30);
+  assert.equal(graphic(own.last, 'header').data.text, 'Heat 1');
+  await con.cmd('update', { g: 'header' });
+  await own.until((b) => graphic(b.last, 'header').data.text === 'half typ');
+  assert.equal(graphic(own.last, 'header').on, false);
+});
+
+test('a database that cannot be written does not stop the show', async (t) => {
+  const { openDb } = await import('../server/db.js');
+  const { createLibrary } = await import('../server/library.js');
+  const { createShows } = await import('../server/shows.js');
+  const db = openDb(':memory:');
+  db.run("INSERT INTO users (name, pass, role, created) VALUES ('A', 'x', 'admin', 0)");
+  const shows = createShows(db, createLibrary(db));
+  const { id } = shows.create({ id: 1 }, { name: 'S' });
+  const { run } = db;
+  t.mock.method(console, 'error', () => {});
+  db.run = () => { throw new Error('database or disk is full'); };
+  shows.command(id, 'take', { g: 'header' });
+  await sleep(500);
+  assert.equal(console.error.mock.callCount(), 1);
+  assert.equal(shows.get(id).state.graphics.find((g) => g.id === 'header').on, true);
+  db.run = run;
+  shows.flush();
+  assert.match(db.get('SELECT state FROM shows WHERE id = ?', id).state, /"on":true/);
+});

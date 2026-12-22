@@ -111,3 +111,10 @@ test('files outside the public folders are not served', async (t) => {
   const app = await s.client().get('/show/1');
   assert.match(app.headers.get('content-security-policy'), /default-src 'self'/);
 });
+
+test('a burst of password guesses is limited too', async (t) => {
+  const s = await start(t);
+  const tries = await Promise.all(Array.from({ length: 30 }, () => s.client().post('/api/login', { name: 'Boss', password: 'wrong' })));
+  assert.equal(tries.filter((r) => r.status === 401).length, 8);
+  assert.equal(tries.filter((r) => r.status === 429).length, 22);
+});

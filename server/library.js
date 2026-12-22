@@ -84,12 +84,15 @@ export function createLibrary(db) {
   const byIracing = (n) => (n ? db.get('SELECT id FROM tracks WHERE iracing_id = ?', n)?.id : undefined);
 
   /** Create or update, and by default never overwrite something already filled in. */
-  function upsert(t, { overwrite }) {
+  function upsert(t, { overwrite, clear = [] }) {
     const id = byIracing(t.iracingId) ?? byName(t.name, t.config ?? '');
     if (!id) return { id: insertTrack(t), created: true };
     const old = track(id);
-    const next = Object.fromEntries(Object.entries(t).filter(([k, v]) =>
-      v !== null && v !== '' && v !== old[k] && (overwrite || old[k] === null || old[k] === '')));
+    const next = Object.fromEntries(Object.entries(t).filter(([k, v]) => {
+      const had = old[k] !== null && old[k] !== '';
+      if (v === null || v === '') return had && clear.includes(k);
+      return v !== old[k] && (overwrite || !had);
+    }));
     updateTrack(id, next);
     return { id, updated: Object.keys(next).length > 0 };
   }
@@ -136,7 +139,8 @@ export function createLibrary(db) {
     },
     deleteTrack(id) { db.run('DELETE FROM tracks WHERE id = ?', id); changed(); },
 
-    csv: () => toCsv([CSV_FIELDS, ...db.all(`SELECT ${LIST} FROM tracks ORDER BY name, config`).map((t) => CSV_FIELDS.map((f) => t[f]))]),
+    // Without the leading mark, Excel misreads accents and degree signs.
+    csv: () => '\uFEFF' + toCsv([CSV_FIELDS, ...db.all(`SELECT ${LIST} FROM tracks ORDER BY name, config`).map((t) => CSV_FIELDS.map((f) => t[f]))]),
 
     importCsv(source) {
       const [head, ...rows] = parseCsv(String(source ?? ''));
@@ -145,11 +149,12 @@ export function createLibrary(db) {
       if (!fields.includes('name')) throw new UserError('The first row needs column headings, including "name". Download the current list for an example.');
       const results = db.tx(() => rows.map((r, i) => {
         const raw = {};
-        fields.forEach((f, c) => { if (f) raw[f] = r[c] ?? ''; });
-        raw.config ??= '';
+        fields.forEach((f, c) => { if (f && r[c] !== undefined) raw[f] = r[c]; });
+        // Emptying a cell is an edit too, but losing the iRacing ID would break later matching.
+        const clear = Object.keys(raw).filter((f) => f !== 'iracingId' && !raw[f].trim());
         try {
           // A spreadsheet is a deliberate edit, so its values win.
-          return upsert(cleanTrack(raw, { partial: true }), { overwrite: true });
+          return upsert(cleanTrack(raw, { partial: true }), { overwrite: true, clear });
         } catch (e) {
           if (e instanceof UserError) throw new UserError(`Row ${i + 2}: ${e.message} Nothing was imported.`);
           throw e;

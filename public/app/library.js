@@ -1,4 +1,4 @@
-import { html, useState, useEffect, useRef, api, attempt, fail, toast, useApi, Dialog, Field, Text, Num, Choice, Problem, confirmThat, readFile } from './ui.js';
+import { html, useState, useEffect, useRef, api, attempt, fail, toast, useApi, Dialog, Field, Text, Num, Choice, Problem, confirmThat, readFile, readSheet } from './ui.js';
 import { TrackGrid, TrackThumb, CATEGORY } from './tracks-grid.js';
 
 // --------------------------------------------------------------- one track
@@ -184,11 +184,12 @@ const Failures = ({ failed }) => failed?.length > 0 && html`<details><summary>${
 function ImportDialog({ tracks, onClose, onChange }) {
   const [tab, setTab] = useState('svg');
   const [done, setDone] = useState(null);
+  const [round, setRound] = useState(0);
   const sheet = async (e) => {
     const file = e.target.files[0];
     e.target.value = '';
     if (!file) return;
-    const r = await attempt(async () => api('POST', '/api/import/csv', { csv: await readFile(file) }));
+    const r = await attempt(async () => api('POST', '/api/import/csv', { csv: await readSheet(file) }));
     if (r) { onChange(); setDone({ title: `${r.created} added, ${r.updated} updated, ${r.unchanged} already right` }); }
   };
   const restore = async (e) => {
@@ -202,8 +203,8 @@ function ImportDialog({ tracks, onClose, onChange }) {
     <${Choice} label="Import from" value=${tab} options=${[['svg', 'Map files'], ['csv', 'Spreadsheet'], ['iracing', 'iRacing'], ['backup', 'Backup']]} onChange=${(t) => { setTab(t); setDone(null); }} />
     ${done && html`<div class="job"><p><strong>${done.title}.</strong></p><${Failures} failed=${done.failed} /></div>`}
     <div class="import-body">
-      ${tab === 'svg' && html`<${SvgImport} key=${done?.title ?? ''} tracks=${tracks} onDone=${(d) => { if (d) setDone(d); onChange(); }} />`}
-      ${tab === 'csv' && html`<p>Download the list, edit it in any spreadsheet app, and bring it back. Rows are matched by iRacing ID, or by track and layout. New rows become new tracks; nothing is ever deleted.</p>
+      ${tab === 'svg' && html`<${SvgImport} key=${round} tracks=${tracks} onDone=${(d) => { if (d) { setDone(d); setRound(round + 1); } onChange(); }} />`}
+      ${tab === 'csv' && html`<p>Download the list, edit it in any spreadsheet app, and bring it back. Rows are matched by iRacing ID, or by track and layout. New rows become new tracks, and emptying a cell clears that detail. No track is ever deleted.</p>
         <div class="row-wrap"><a class="button" href="/api/tracks.csv" download>Download track list</a><label class="button primary">Import a CSV<input type="file" accept=".csv,text/csv" onChange=${sheet} /></label></div>`}
       ${tab === 'iracing' && html`<${IracingImport} onChange=${onChange} />`}
       ${tab === 'backup' && html`<p>One file with every track, map and person. Restoring adds what's missing and leaves everything else alone, so it's also how to share a library with another server.</p>

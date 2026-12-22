@@ -259,7 +259,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.65); }
 .type-list strong { font: 700 18px/1.1 var(--cond); }
 .keys div { display: flex; gap: 14px; padding: 6px 0; }
 .keys dt { width: 120px; flex: none; font-weight: 600; }
-.toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50; display: flex; flex-direction: column; gap: 8px; align-items: center; width: max-content; max-width: calc(100vw - 24px); }
+.toasts { position: fixed; inset: auto auto 22px 50%; margin: 0; padding: 0; border: 0; background: none; overflow: visible; transform: translateX(-50%); z-index: 50; display: flex; flex-direction: column; gap: 8px; align-items: center; width: max-content; max-width: calc(100vw - 24px); }
 .toast { display: flex; gap: 14px; padding: 10px 16px; border-radius: 6px; background: var(--ink); color: #191917; font-weight: 500; font-size: 14px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
 .toast.bad { background: #ffd9d5; color: #5a0f08; }
 .toast .link { color: inherit; }

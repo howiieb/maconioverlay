@@ -263,6 +263,12 @@ export function createApp(config, { fetch } = {}) {
       .map((s) => ({ obs: !!s.info?.obs, solo: s.info?.solo ?? null, mode: s.info?.mode ?? 'live' }));
   }
 
+  function outputsChanged(showId) {
+    const outputs = outputsFor(showId);
+    shows.setSources(showId, outputs.filter((o) => o.mode === 'scene' && o.solo).map((o) => o.solo));
+    tellConsoles(showId, { t: 'outputs', outputs });
+  }
+
   function broadcast(showId, only) {
     const show = shows.get(showId);
     if (!show) return;
@@ -293,7 +299,7 @@ export function createApp(config, { fetch } = {}) {
       ws.on('error', () => {});
       ws.on('close', () => {
         sockets.delete(ws);
-        if (who.role === 'output') tellConsoles(who.showId, { t: 'outputs', outputs: outputsFor(who.showId) });
+        if (who.role === 'output') outputsChanged(who.showId);
       });
       ws.on('message', (raw) => onMessage(ws, raw));
       broadcast(who.showId, ws);
@@ -307,7 +313,7 @@ export function createApp(config, { fetch } = {}) {
     if (ws.who.role === 'output') {
       if (msg.t === 'hello') {
         ws.info = { obs: !!msg.obs, solo: typeof msg.solo === 'string' ? msg.solo.slice(0, 40) : null, mode: msg.mode === 'scene' ? 'scene' : 'live' };
-        tellConsoles(ws.who.showId, { t: 'outputs', outputs: outputsFor(ws.who.showId) });
+        outputsChanged(ws.who.showId);
       } else if (msg.t === 'scene') shows.sceneChanged(ws.who.showId, msg.name);
       return;
     }
@@ -328,12 +334,15 @@ export function createApp(config, { fetch } = {}) {
     ws.alive = false;
     ws.ping();
   }), 25_000);
+  // Browsers can't see pings. This is how a page knows the line is still alive.
+  const beat = setInterval(() => sockets.forEach((ws) => say(ws, '{"t":"beat"}')), 8_000);
 
   return {
     server, auth, library, shows, build,
     listen: () => new Promise((ok, fail) => { server.once('error', fail); server.listen(config.port, config.host, () => ok(server.address().port)); }),
     async close() {
       clearInterval(heartbeat);
+      clearInterval(beat);
       shows.flush();
       sockets.forEach((ws) => ws.terminate());
       server.closeAllConnections();

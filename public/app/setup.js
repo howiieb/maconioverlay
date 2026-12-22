@@ -9,8 +9,10 @@ function ObsLink({ url, name, primary }) {
   u.searchParams.set('layer-name', name);
   u.searchParams.set('layer-width', '1920');
   u.searchParams.set('layer-height', '1080');
+  // OBS shows a "+" in the name as a plus sign, not a space.
+  const href = u.href.replaceAll('+', '%20');
   return html`<div class="obs-link">
-    <a class=${`grab ${primary ? 'primary' : ''}`} href=${u.href} draggable="true" title="Drag this into OBS" onClick=${(e) => { e.preventDefault(); copy(url, name); }}>${name}</a>
+    <a class=${`grab ${primary ? 'primary' : ''}`} href=${href} draggable="true" title="Drag this into OBS" onClick=${(e) => { e.preventDefault(); copy(url, name); }}>${name}</a>
     <code>${url}</code>
     <button onClick=${() => copy(url, name)}>Copy</button>
   </div>`;

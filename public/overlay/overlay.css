@@ -33,8 +33,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: transparent;
 .raceinfo .board { right: 80px; bottom: 200px; min-width: 450px; max-width: 760px; }
 .raceinfo .content { padding: 25px 70px 25px 40px; }
 .raceinfo .title { font-size: 24px; letter-spacing: 2px; border-bottom: 2px solid var(--text-20); margin: 0 0 15px 25px; padding-bottom: 5px; }
-.raceinfo .item { font-size: 30px; line-height: 1.1; display: flex; align-items: baseline; margin-top: 12px; }
-.raceinfo .item:first-of-type { margin-top: 0; }
+.raceinfo .item { font-size: 30px; line-height: 1.1; display: flex; align-items: baseline; }
+.raceinfo .item + .item { margin-top: 12px; }
 .raceinfo .item i { flex: none; width: 10px; height: 10px; margin-right: 15px; background: var(--accent); transform: rotate(45deg); position: relative; top: -4px; box-shadow: 0 0 5px var(--accent-50); }
 .raceinfo .key { color: var(--accent); margin-right: 8px; white-space: nowrap; }
 

@@ -5,6 +5,7 @@
 //                               seen, and it animates in each time they do
 //   ?view=monitor               a console preview, fed by postMessage
 import { createStage } from './stage.js';
+import { openLink } from '/assets/link.js';
 
 const [, , key, solo = null] = location.pathname.split('/').map(decodeURIComponent);
 const params = new URLSearchParams(location.search);
@@ -41,13 +42,10 @@ async function runOutput() {
   await fonts;
   let first = true;
   let build = null;
-  let ws = null;
-  let retry = 0;
   let active = true;
   let stale = false;
   let latest = null;
-
-  const tellServer = (msg) => ws?.readyState === 1 && ws.send(JSON.stringify(msg));
+  let scene = null;
 
   function onState(state) {
     build ??= state.build;
@@ -65,27 +63,26 @@ async function runOutput() {
     first = false;
   }
 
-  function connect() {
-    ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws/output?key=${encodeURIComponent(key)}`);
-    ws.onopen = () => {
-      retry = 0;
+  const link = openLink(`/ws/output?key=${encodeURIComponent(key)}`, {
+    open() {
       document.querySelector('.message')?.remove();
-      tellServer({ t: 'hello', obs: inObs, solo, mode: sceneMode ? 'scene' : 'live' });
-    };
-    ws.onmessage = (e) => { const msg = JSON.parse(e.data); if (msg.t === 'state') onState(msg); };
-    ws.onclose = (e) => {
-      if (e.code === 4403 || e.code === 4404) {
-        stage.blank();
-        // Explain in a browser tab, but never put an error message on a broadcast.
-        if (!inObs && !document.querySelector('.message')) root.append(Object.assign(document.createElement('div'), { className: 'message', textContent: 'This output link has been replaced or its show was deleted. Copy the current link from the show’s OBS setup page.' }));
-        return void setTimeout(connect, 30_000);
-      }
-      // Whatever is on screen stays there while reconnecting.
-      setTimeout(connect, Math.min(8000, 400 * 2 ** retry++) * (0.7 + Math.random() * 0.6));
-    };
-  }
+      link.send({ t: 'hello', obs: inObs, solo, mode: sceneMode ? 'scene' : 'live' });
+      // Nothing heard since the last scene change means it may never have arrived.
+      if (scene && scene.at > link.heard) link.send({ t: 'scene', name: scene.name });
+    },
+    message(msg) { if (msg.t === 'state') onState(msg); },
+    lost() {}, // whatever is on screen stays there while reconnecting
+    denied() {
+      stage.blank();
+      // Explain in a browser tab, but never put an error message on a broadcast.
+      if (!inObs && !document.querySelector('.message')) root.append(Object.assign(document.createElement('div'), { className: 'message', textContent: 'This output link has been replaced or its show was deleted. Copy the current link from the show’s OBS setup page.' }));
+    },
+  });
 
-  addEventListener('obsSceneChanged', (e) => tellServer({ t: 'scene', name: e.detail?.name }));
+  addEventListener('obsSceneChanged', (e) => {
+    scene = { name: e.detail?.name, at: Date.now() };
+    link.send({ t: 'scene', name: scene.name });
+  });
   addEventListener('obsSourceActiveChanged', (e) => {
     active = !!e.detail?.active;
     if (!sceneMode) return;
@@ -94,5 +91,4 @@ async function runOutput() {
     if (latest) onState(latest);
     stage.replay();
   });
-  connect();
 }

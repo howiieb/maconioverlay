@@ -72,15 +72,14 @@ export function createAuth(db) {
       const now = Date.now();
       const f = failures.get(ip);
       if (f && f.count >= 8 && f.until > now) throw new UserError('Too many wrong passwords. Wait a few minutes and try again.', 429);
+      // Counted before the slow check, so a burst of guesses can't all slip under the limit.
+      if (failures.size > 5000) failures.clear();
+      failures.set(ip, { count: (f && f.until > now ? f.count : 0) + 1, until: now + 5 * 60_000 });
       const user = db.get('SELECT * FROM users WHERE name = ?', String(name ?? '').trim());
       // Hash either way, so timing doesn't reveal which names exist.
       decoy ??= await hashPassword(newKey());
       const ok = await checkPassword(String(password ?? '').slice(0, 200), user?.pass ?? decoy);
-      if (!user || !ok) {
-        if (failures.size > 5000) failures.clear();
-        failures.set(ip, { count: (f && f.until > now ? f.count : 0) + 1, until: now + 5 * 60_000 });
-        throw new UserError("That name and password don't match.", 401);
-      }
+      if (!user || !ok) throw new UserError("That name and password don't match.", 401);
       failures.delete(ip);
       return openSession(user);
     },

@@ -1,4 +1,5 @@
 import { splitSubpaths } from '/shared/path.js';
+import { getAgain } from '/assets/link.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const cache = new Map();
@@ -9,7 +10,7 @@ export function loadMap(track, key) {
   const k = `${track.id}:${track.v}`;
   if (!cache.has(k)) {
     const q = new URLSearchParams({ v: track.v, ...(key ? { key } : {}) });
-    const attempt = fetch(`/api/tracks/${track.id}/map?${q}`).then((r) => (r.ok ? r.text() : null)).catch(() => null);
+    const attempt = getAgain(`/api/tracks/${track.id}/map?${q}`).then((r) => (r.ok ? r.text() : null)).catch(() => null);
     cache.set(k, attempt);
     // Don't remember a failure: the next take should try again.
     attempt.then((m) => m ?? cache.delete(k));

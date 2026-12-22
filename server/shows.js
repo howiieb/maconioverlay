@@ -6,6 +6,7 @@ import { UserError } from './errors.js';
 import { newKey } from './auth.js';
 
 const SAVE_DELAY = 400;
+const RETRY_SAVE = 10_000;
 const START_WITH = ['talent', 'track', 'raceinfo', 'header', 'interview', 'countdown'];
 const MAX_GRAPHICS = 30;
 
@@ -41,7 +42,7 @@ export function createShows(db, library) {
     const state = { ...freshState(), ...saved };
     state.theme = cleanTheme(state.theme);
     state.graphics = state.graphics.filter((g) => TYPES[g.type]).map((g) => ({ ...newGraphic(g.type, []), ...g, draft: cleanData(g.type, g.draft) }));
-    const show = { id: row.id, name: row.name, outputKey: row.output_key, controlKey: row.control_key, state, undo: null, timers: new Map(), saveTimer: null, lastScene: null };
+    const show = { id: row.id, name: row.name, outputKey: row.output_key, controlKey: row.control_key, state, undo: null, timers: new Map(), sources: new Set(), saveTimer: null, lastScene: null };
     shows.set(show.id, show);
     state.graphics.forEach((g) => armAutoOut(show, g));
     return show;
@@ -53,9 +54,17 @@ export function createShows(db, library) {
     db.run('UPDATE shows SET name = ?, state = ? WHERE id = ?', show.name, JSON.stringify(show.state), show.id);
   }
 
+  /** A full disk must not stop a broadcast: carry on from memory and keep trying. */
+  function trySave(show) {
+    try { save(show); } catch (e) {
+      console.error(`Couldn't save "${show.name}", will try again:`, e.message);
+      show.saveTimer = setTimeout(() => trySave(show), RETRY_SAVE);
+    }
+  }
+
   /** Tell everyone now; write to disk shortly, so typing doesn't hammer it. */
   function touch(show) {
-    show.saveTimer ??= setTimeout(() => save(show), SAVE_DELAY);
+    show.saveTimer ??= setTimeout(() => trySave(show), SAVE_DELAY);
     events.emit('change', show.id);
   }
 
@@ -71,6 +80,13 @@ export function createShows(db, library) {
         touch(show);
       }
     }, Math.max(0, g.offAt - Date.now())));
+  }
+
+  /** An always-visible source shows the last published version, never typing in progress. */
+  function freeze(show) {
+    const loose = show.state.graphics.filter((g) => !g.live && show.sources.has(g.id));
+    loose.forEach((g) => { g.live = resolve(g); });
+    return loose.length > 0;
   }
 
   function startClock(g) {
@@ -200,7 +216,6 @@ export function createShows(db, library) {
       name = text(name, 60);
       if (!name) throw new UserError('A show needs a name.');
       show.name = name;
-      save(show);
     },
     scenes(show, { scenes, automation }) {
       if (automation !== undefined) show.state.automation = !!automation;
@@ -225,6 +240,7 @@ export function createShows(db, library) {
       if (!g) throw new UserError('That graphic is no longer in this show.', 404);
     }
     const result = OPS[op](show, { ...args, g });
+    freeze(show);
     touch(show);
     return result;
   }
@@ -295,6 +311,13 @@ export function createShows(db, library) {
     events,
     command,
     sceneChanged,
+    /** Which graphics currently have an OBS source of their own. */
+    setSources(showId, ids) {
+      const show = shows.get(showId);
+      if (!show) return;
+      show.sources = new Set(ids);
+      if (freeze(show)) touch(show);
+    },
     outputView,
     consoleView,
     get: (id) => shows.get(id) ?? null,
@@ -354,6 +377,6 @@ export function createShows(db, library) {
     },
     accessChanged: () => events.emit('access'),
 
-    flush: () => shows.forEach((s) => { s.timers.forEach(clearTimeout); if (s.saveTimer) save(s); }),
+    flush: () => shows.forEach((s) => { s.timers.forEach(clearTimeout); if (s.saveTimer) try { save(s); } catch (e) { console.error(`Couldn't save "${s.name}":`, e.message); } }),
   };
 }
