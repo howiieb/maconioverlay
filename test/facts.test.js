@@ -27,6 +27,7 @@ test('facts are found by name or iRacing folder, for the right layout only', () 
   assert.equal(factsFor({ ...oval, name: '[Legacy] Phoenix Raceway - 2008', config: 'Oval' }).banking, '11° / 9°');
   assert.equal(factsFor({ ...oval, name: 'Charlotte Motor Speedway', config: 'Legends Oval' }).banking, undefined);
   assert.equal(factsFor({ category: 'road', name: 'Snetterton', config: '' }).turns, 13);
+  assert.equal(factsFor({ category: 'road', name: '[Legacy] Silverstone Circuit - 2008', config: 'Grand Prix', path: 'silverstone\\gp' }).turns, undefined);
   assert.equal('banking' in factsFor({ category: 'road', name: 'Daytona International Speedway', config: 'Road Course' }), false);
   assert.deepEqual(factsFor({ ...oval, name: 'Rockingham Motor Speedway', path: 'homesteadish\\oval' }), {});
 });

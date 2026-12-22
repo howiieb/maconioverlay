@@ -88,6 +88,7 @@ Ovals show their banking in the turns: a range where it's progressive, or both e
 - A road course's turns come from the highest corner number on its map, then the facts file, then iRacing.
 - If the facts file has no banking for an oval, iRacing's own figure is used.
 - To correct or add one, edit `seed/facts.json` and restart. `names` are the names it answers to, `path` is iRacing's folder for the track, and the first layout listed is the main one.
+- `seed/facts-to-check.txt` lists every figure that isn't certain, and why.
 
 Groups inside an SVG are recognised by name: anything with `pit` or `merge` is pit lane, `start` or `finish` is the line, `turn` or `corner` is corner numbers. The rest is the track. Uploads are rebuilt from plain shapes, so scripts and links in a file never reach a browser.
 

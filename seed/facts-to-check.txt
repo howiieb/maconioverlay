@@ -1,0 +1,144 @@
+FACTS TO CHECK
+==============
+
+Everything in facts.json that isn't solid, and why. If a track isn't listed
+here, its figures came from iRacing's own page for the track, the track itself,
+NASCAR, or sources that agreed with each other.
+
+To fix one: correct it in the console (Tracks page) and it stays corrected, or
+edit seed/facts.json and restart so every new track gets the right figure.
+facts.json only fills in blanks. It won't change a track that already has a value.
+
+
+1. SOURCES DISAGREE
+-------------------
+The first figure is the one in use.
+
+Banking
+  Las Vegas               12-20°         NASCAR says a flat 20°. The 12-20° is the
+                                         progressive figure on Wikipedia.
+  Bristol                 24-28°         Others say 24-30°, and iRacing's page says
+                                         "up to 30". The top lane was ground down.
+  Bristol, Dirt           16-19°         One report says 16-18° low and 19° high.
+  Phoenix                 8-9° / 10-11°  Track's own site. Older sources say 11° / 9°.
+                                         The turns were renumbered in 2018, so the
+                                         ends get swapped in some places.
+  Gateway (WWT)           11° / 9°       One source has the ends the other way round.
+  North Wilkesboro        13°            An older version of the same page says 14°.
+  New Smyrna              23°            NASCAR says 23°. Others say 18-20°.
+  Knoxville               8°             Track's own site. Wikipedia says 7°.
+  Talladega               33°            One source gives 32.4-32.5° for turns 3 and 4.
+  Milwaukee               9.25°          IndyCar rounds it to 9°.
+
+Opening year
+  Milwaukee               1903           iRacing's page says 1905.
+  Winchester              1916           A historical marker says 1914.
+  Portland                1960           IndyCar says 1961, the first race was 1961.
+  Hickory                 1951           Wikipedia says May 1952.
+  Langley                 1950           One history says regular racing began in 1951.
+  New Smyrna              1967           iRacing says built 1964, paved 1967.
+  Lincoln                 1953           One article says 1916.
+  Mexico City             1959           The city's tourism site also says 1962.
+  North Wilkesboro        1947           Built 1946, first race 1947.
+  Texas                   1997           Wikipedia says August 1996. First race 1997.
+  Crandon                 1984           One source. iRacing says races there since 1970.
+
+Turns
+  Brands Hatch GP         9              One racing site says 12.
+  Nordschleife            73             Others count 150 to 180, depending on what
+                                         they call a corner.
+
+
+2. ONLY FROM THE iRACING FAN WIKI
+---------------------------------
+Banking of the sim's version, written by fans. No real-world source found.
+
+  Cedar Lake              14°
+  Chili Bowl              9°
+  Fairbury                11°
+  Kokomo                  10°            Used for both tire layouts.
+  Lanier (asphalt)        11°
+  Lernerville             13°
+  Limaland                15°
+  Lucas Oil Speedway      12°            Wheatland, dirt oval.
+  Millbridge              5-7°
+  Port Royal              10-15°
+
+
+3. NO SOURCE FOUND, OR ONLY ONE WEAK ONE
+----------------------------------------
+Banking
+  Daytona                 31°            Widely quoted, but I only read it in one
+                                         sports article.
+  Michigan                18°            Same for the 2009 scan.
+  Huset's                 14-16°         Quoted from track management in 2021.
+  Irwindale, Inner        4°             One track profile.
+
+Opening year
+  Motegi                  1997           iRacing only says work began in 1996.
+  Mugello                 1974           I looked and couldn't confirm it.
+  Silverstone             1948           Worked out from iRacing calling 1950 its third
+                                         year. The one other source only dates the lease.
+  MotorLand Aragon        2009           Worked out from "broke ground in 2005, opened
+                                         nearly four years later".
+
+Turns
+  Suzuka                  18             One article.
+  Donington GP            12             One article.
+  Sonoma, NASCAR Long     12             Assumed to be the full 12-turn course.
+  Spa, Classic Pits
+    and Endurance         19             Assumed the same as the Grand Prix layout.
+
+
+4. RIGHT, BUT DEPENDS WHAT YOU MEAN BY "OPENED"
+-----------------------------------------------
+  Stafford                1870           Horse racing. Cars came after 1945.
+  Mount Washington        1861           Opened as a carriage road.
+  Nashville Fairgrounds   1904           The current track dates from 1958.
+  Brands Hatch            1926           Cyclists on grass. Paved 1950, GP loop 1960.
+  Watkins Glen            1956           The permanent track. Street races from 1948.
+  Thruxton                1968           Racing on the old airfield from 1950.
+  Pocono                  1971           The 2.5-mile oval. The site opened in 1969.
+  Donington               1931           The original pre-war circuit.
+  Indy Raceway Park       1960           The drag strip. The oval came a year later.
+  Spa                     1921           The original 15 km road circuit.
+  Red Bull Ring           1969           As the Osterreichring. Rebuilt in the 1990s.
+  Nurburgring Combined    1927           The Nordschleife's year. The GP track is 1984.
+
+
+5. OLDER SCANS THAT SHARE THE CURRENT TRACK'S BANKING
+-----------------------------------------------------
+I didn't find figures for these years, so they use the same banking.
+
+  Charlotte 2008 (24°), Daytona 2008 (31°), Indianapolis 2009 (9.2°),
+  Iowa 2011 (12-14°), Michigan 2009 (18°), Pocono 2009 (14° / 8° / 6°)
+
+
+6. LEFT BLANK
+-------------
+No banking. iRacing's own figure is used if your import has one.
+  Volusia                 14° or 10°, sources disagree.
+  Weedsport               14° or 11°, both on the same page.
+  The Bullring            8° or "just under 10".
+  Motegi oval             17.6° on the fan wiki, but others call it low-banked.
+  Monza ovals             About 38° at the steepest, from one article.
+  iRacing Superspeedway   "More than 30°" on iRacing's page.
+  Lincoln, Williams Grove, North Wilkesboro 1987, Mexico City ovals,
+  Mid-Ohio and Summit Point small ovals, Knockhill Tri-Oval, Oswego Dirt,
+  Lanier Dirt, USA International Dirt, Kern Dirt, Atlanta 2008 Legends,
+  and every other legends, mini and figure-eight oval.
+
+No opening year.
+  Adelaide, Bark River, Belle Isle, Centripetal Circuit, Chili Bowl, Fairbury,
+  iRacing Superspeedway, Knoxville, LA Coliseum, Long Beach, Miami, Millbridge,
+  Sachsenring, Volusia, Wild West
+
+No turn count looked up. These rely on the numbers printed on iRacing's map,
+then on iRacing's own count, so check them once your maps are in.
+  Whole tracks: Algarve, Barcelona, Bark River, Belle Isle, Crandon, Lankebanen,
+  Le Mans, Mexico City, Misano, Mount Washington, Oran Park, Oschersleben,
+  Watkins Glen, Willow Springs, Zolder
+  Road courses at ovals: Auto Club, Atlanta, Charlotte 2008, Daytona, Gateway,
+  Homestead, Indianapolis, Las Vegas, New Hampshire, Pocono, Rockingham, Texas
+  Also most short, club, national, moto and rallycross layouts elsewhere, and
+  all 2008-2010 scans of Silverstone, Spa and Zandvoort.
